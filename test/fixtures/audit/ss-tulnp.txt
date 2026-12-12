@@ -1,0 +1,15 @@
+Netid State  Recv-Q Send-Q      Local Address:Port  Peer Address:Port Process
+udp   UNCONN 0      0           127.0.0.53%lo:53         0.0.0.0:*     users:(("systemd-resolve",pid=612,fd=13))
+udp   UNCONN 0      0                 0.0.0.0:51820      0.0.0.0:*
+tcp   LISTEN 0      4096        127.0.0.53%lo:53         0.0.0.0:*     users:(("systemd-resolve",pid=612,fd=14))
+tcp   LISTEN 0      128               0.0.0.0:22         0.0.0.0:*     users:(("sshd",pid=701,fd=3))
+tcp   LISTEN 0      4096              0.0.0.0:5432       0.0.0.0:*     users:(("docker-proxy",pid=1820,fd=4))
+tcp   LISTEN 0      4096            127.0.0.1:6379       0.0.0.0:*     users:(("docker-proxy",pid=1844,fd=4))
+tcp   LISTEN 0      4096              0.0.0.0:443        0.0.0.0:*     users:(("docker-proxy",pid=1902,fd=4))
+tcp   LISTEN 0      4096              0.0.0.0:80         0.0.0.0:*     users:(("docker-proxy",pid=1915,fd=4))
+tcp   LISTEN 0      511                     *:8080             *:*     users:(("node",pid=2210,fd=21))
+tcp   LISTEN 0      128                  [::]:22            [::]:*     users:(("sshd",pid=701,fd=4))
+tcp   LISTEN 0      4096                 [::]:5432          [::]:*     users:(("docker-proxy",pid=1827,fd=4))
+tcp   LISTEN 0      4096                 [::]:443           [::]:*     users:(("docker-proxy",pid=1908,fd=4))
+tcp   LISTEN 0      4096                 [::]:80            [::]:*     users:(("docker-proxy",pid=1921,fd=4))
+tcp   ESTAB  0      0            203.0.113.10:22     198.51.100.7:53114 users:(("sshd",pid=3301,fd=4))

@@ -1,0 +1,84 @@
+[
+  {
+    "Id": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9",
+    "Name": "/shop-db-1",
+    "State": { "Status": "running", "Running": true },
+    "HostConfig": {
+      "NetworkMode": "shop_default",
+      "PortBindings": { "5432/tcp": [{ "HostIp": "", "HostPort": "5432" }] }
+    },
+    "Config": {
+      "Image": "postgres:16",
+      "Labels": {
+        "com.docker.compose.project": "shop",
+        "com.docker.compose.service": "db",
+        "com.docker.compose.project.config_files": "/srv/shop/docker-compose.yml,/srv/shop/docker-compose.prod.yml",
+        "com.docker.compose.project.working_dir": "/srv/shop",
+        "com.docker.compose.container-number": "1",
+        "com.docker.compose.oneoff": "False"
+      }
+    },
+    "NetworkSettings": {
+      "Ports": {
+        "5432/tcp": [
+          { "HostIp": "0.0.0.0", "HostPort": "5432" },
+          { "HostIp": "::", "HostPort": "5432" }
+        ]
+      },
+      "Networks": { "shop_default": { "IPAddress": "172.18.0.2" } }
+    }
+  },
+  {
+    "Id": "b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9a1",
+    "Name": "/shop-cache-1",
+    "State": { "Status": "running", "Running": true },
+    "HostConfig": { "NetworkMode": "shop_default" },
+    "Config": {
+      "Image": "redis:7",
+      "Labels": {
+        "com.docker.compose.project": "shop",
+        "com.docker.compose.service": "cache",
+        "com.docker.compose.project.config_files": "/srv/shop/docker-compose.yml",
+        "com.docker.compose.project.working_dir": "/srv/shop",
+        "com.docker.compose.oneoff": "False"
+      }
+    },
+    "NetworkSettings": {
+      "Ports": { "6379/tcp": [{ "HostIp": "127.0.0.1", "HostPort": "6379" }] },
+      "Networks": { "shop_default": { "IPAddress": "172.18.0.3" } }
+    }
+  },
+  {
+    "Id": "c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9a1b2",
+    "Name": "/shop-caddy-1",
+    "State": { "Status": "running", "Running": true },
+    "HostConfig": { "NetworkMode": "shop_default" },
+    "Config": {
+      "Image": "caddy:2",
+      "Labels": {
+        "com.docker.compose.project": "shop",
+        "com.docker.compose.service": "caddy",
+        "com.docker.compose.project.config_files": "/srv/shop/docker-compose.yml",
+        "com.docker.compose.project.working_dir": "/srv/shop",
+        "com.docker.compose.oneoff": "False"
+      }
+    },
+    "NetworkSettings": {
+      "Ports": {
+        "80/tcp": [{ "HostIp": "0.0.0.0", "HostPort": "80" }, { "HostIp": "::", "HostPort": "80" }],
+        "443/tcp": [{ "HostIp": "0.0.0.0", "HostPort": "443" }, { "HostIp": "::", "HostPort": "443" }],
+        "443/udp": null,
+        "2019/tcp": null
+      },
+      "Networks": { "shop_default": { "IPAddress": "172.18.0.4" } }
+    }
+  },
+  {
+    "Id": "d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9a1b2c3",
+    "Name": "/debug-shell",
+    "State": { "Status": "running", "Running": true },
+    "HostConfig": { "NetworkMode": "host" },
+    "Config": { "Image": "node:22", "Labels": {} },
+    "NetworkSettings": { "Ports": {}, "Networks": { "host": { "IPAddress": "" } } }
+  }
+]
