@@ -1,0 +1,24 @@
+{
+  "name": "exposure",
+  "version": "0.1.0",
+  "description": "Find the doors you left open: a security scanner for Docker Compose setups, before they reach a server.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "exposure": "./src/cli.ts"
+  },
+  "scripts": {
+    "scan": "bun src/cli.ts scan",
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "build": "bun build src/cli.ts --compile --outfile dist/exposure",
+    "playground": "bun --port=4173 playground/index.html"
+  },
+  "dependencies": {
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.2",
+    "typescript": "5"
+  }
+}
