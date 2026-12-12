@@ -1,0 +1,56 @@
+# A typical "it works, ship it" dev stack. Every mistake in here is deliberate:
+# exposure should find all of them. Do not deploy this anywhere.
+services:
+  api:
+    build: .
+    command: node --inspect=0.0.0.0:9229 dist/server.js
+    ports:
+      - "3000:3000"
+      - "9229:9229"
+    environment:
+      DATABASE_URL: postgres://shop:shop@db:5432/shop
+      STRIPE_SECRET_KEY: sk_test_51HxExampleNotARealKey00000000
+      NODE_TLS_REJECT_UNAUTHORIZED: "0"
+
+  db:
+    image: postgres:16
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: shop
+      POSTGRES_PASSWORD: postgres
+
+  cache:
+    image: redis:7-alpine
+    ports:
+      - 6379:6379
+
+  queue:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    ports:
+      - "3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin}
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+
+  watchtower:
+    image: containrrr/watchtower
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+
+  proxy:
+    image: caddy:2
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro

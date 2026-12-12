@@ -1,0 +1,4 @@
+ignore:
+  - rule: EXP002
+    service: web
+    reason: Only reachable through the office VPN

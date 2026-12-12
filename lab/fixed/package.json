@@ -1,0 +1,9 @@
+{
+  "name": "shop-api",
+  "private": true,
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/server.js",
+    "debug": "node --inspect=127.0.0.1:9229 dist/server.js"
+  }
+}

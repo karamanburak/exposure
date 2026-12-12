@@ -1,0 +1,14 @@
+# The proxy publishes more than the shop: the RabbitMQ admin UI under /queue and Grafana on its own
+# subdomain, both without a login in front. Neither has a published port of its own to give it away.
+shop.example.com {
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+	handle_path /queue/* {
+		reverse_proxy queue:15672
+	}
+}
+
+grafana.shop.example.com {
+	reverse_proxy grafana:3000
+}

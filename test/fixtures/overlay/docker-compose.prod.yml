@@ -1,0 +1,4 @@
+# used as: docker compose -f docker-compose.yml -f docker-compose.prod.yml up
+services:
+  db:
+    ports: !reset []

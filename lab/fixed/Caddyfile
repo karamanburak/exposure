@@ -1,0 +1,14 @@
+# One public route: the shop's API. Admin UIs stay on localhost and are reached with `ssh -L`;
+# a dashboard that must be public gets a login in front (basic_auth or forward_auth to your SSO).
+shop.example.com {
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+}
+
+grafana.shop.example.com {
+	basic_auth {
+		admin $2a$14$Zkx19XLiW6VYouLHR5NmfOFU0z2GTNmpkT/5qqR7hx4IjWJPDhjvG
+	}
+	reverse_proxy grafana:3000
+}

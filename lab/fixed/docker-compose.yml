@@ -1,0 +1,55 @@
+# The same stack with one public door: Caddy on 80/443. Everything else is on localhost
+# (reach it with `ssh -L`), secrets come from the environment, capabilities are trimmed.
+x-hardened: &hardened
+  cap_drop:
+    - NET_RAW
+
+services:
+  api:
+    <<: *hardened
+    build: .
+    expose:
+      - "3000"
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:?set STRIPE_SECRET_KEY}
+
+  db:
+    <<: *hardened
+    image: postgres:16
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_USER: shop
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+
+  cache:
+    <<: *hardened
+    image: redis:7-alpine
+    command: redis-server --requirepass ${REDIS_PASSWORD:?set REDIS_PASSWORD}
+
+  queue:
+    <<: *hardened
+    image: rabbitmq:3-management
+    ports:
+      - "127.0.0.1:15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: shop
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?set RABBITMQ_PASSWORD}
+
+  grafana:
+    <<: *hardened
+    image: grafana/grafana:11.2.0
+    ports:
+      - "127.0.0.1:3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:?set GRAFANA_PASSWORD}
+
+  proxy:
+    <<: *hardened
+    image: caddy:2
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro

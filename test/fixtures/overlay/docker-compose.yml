@@ -1,0 +1,23 @@
+x-hardened: &hardened
+  cap_drop:
+    - NET_RAW
+
+services:
+  api:
+    <<: *hardened
+    image: node:22
+    expose:
+      - "3000"
+    environment:
+      LOG_LEVEL: info
+
+  db:
+    <<: *hardened
+    image: postgres:16
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+
+volumes:
+  db-data:

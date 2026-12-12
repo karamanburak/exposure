@@ -1,0 +1,11 @@
+# "just for local debugging": docker compose picks this file up automatically
+services:
+  api:
+    ports:
+      - "9229:9229"
+    environment:
+      LOG_LEVEL: debug
+
+  db:
+    ports:
+      - "5432:5432"
