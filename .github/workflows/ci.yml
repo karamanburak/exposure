@@ -1,0 +1,45 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run typecheck
+      - run: bun test
+
+  # The Action itself, run from this checkout against the lab: the fixed stack passes, the vulnerable one fails.
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Fixed stack passes
+        uses: ./
+        with:
+          path: lab/fixed
+          upload-sarif: "false"
+
+      - name: Vulnerable stack fails
+        id: vulnerable
+        continue-on-error: true
+        uses: ./
+        with:
+          path: lab/vulnerable
+          upload-sarif: "false"
+
+      - name: Expect the vulnerable stack to have failed
+        if: steps.vulnerable.outcome != 'failure'
+        run: |
+          echo "::error::The Action passed on lab/vulnerable; it should have failed."
+          exit 1

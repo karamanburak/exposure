@@ -1,0 +1,68 @@
+name: exposure scan
+description: Find the doors you left open in a Docker Compose setup, in the pull request, before they reach a server.
+author: Burak Karaman
+branding:
+  icon: shield
+  color: green
+
+inputs:
+  path:
+    description: Directory to scan, relative to the repository root.
+    default: "."
+  fail-on:
+    description: Fail the check at this severity or worse (critical, high, medium, low, none).
+    default: high
+  config:
+    description: Path to the accepted-risks file. Default is .exposure.yml in the scanned directory.
+    default: ""
+  upload-sarif:
+    description: >-
+      Upload findings to GitHub code scanning (Security tab, alerts on the pull request). Free for public repositories;
+      private ones need GitHub Advanced Security. With "false" findings are shown as annotations in the run instead.
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - uses: oven-sh/setup-bun@v2
+
+    - name: Install exposure
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: bun install --production --frozen-lockfile
+
+    # Inputs reach the scripts through env, never pasted into the script text, so a crafted value cannot run commands.
+    - name: Scan for code scanning
+      if: inputs.upload-sarif == 'true'
+      shell: bash
+      env:
+        EXPOSURE: ${{ github.action_path }}/src/cli.ts
+        SCAN_PATH: ${{ inputs.path }}
+        CONFIG: ${{ inputs.config }}
+        SARIF: ${{ runner.temp }}/exposure.sarif
+      run: |
+        args=(scan "$SCAN_PATH" --format sarif --fail-on none)
+        [ -n "$CONFIG" ] && args+=(--config "$CONFIG")
+        bun "$EXPOSURE" "${args[@]}" > "$SARIF"
+
+    - name: Upload to code scanning
+      if: inputs.upload-sarif == 'true'
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ runner.temp }}/exposure.sarif
+        category: exposure
+
+    # The step that passes or fails the check. With code scanning on, alerts already sit on the lines, so the log
+    # gets the readable report; without it, annotations put the findings on the lines instead.
+    - name: Check
+      shell: bash
+      env:
+        EXPOSURE: ${{ github.action_path }}/src/cli.ts
+        SCAN_PATH: ${{ inputs.path }}
+        CONFIG: ${{ inputs.config }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        FORMAT: ${{ inputs.upload-sarif == 'true' && 'terminal' || 'github' }}
+      run: |
+        args=(scan "$SCAN_PATH" --format "$FORMAT" --fail-on "$FAIL_ON" --summary "$GITHUB_STEP_SUMMARY" --no-color)
+        [ -n "$CONFIG" ] && args+=(--config "$CONFIG")
+        bun "$EXPOSURE" "${args[@]}"
