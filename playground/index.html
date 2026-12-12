@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>exposure · playground</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <span class="prompt">$</span> exposure <span class="dim">playground</span>
+      </div>
+      <p class="tagline">Find the doors you left open in a Docker Compose setup, before they reach a server.</p>
+    </header>
+
+    <div class="toolbar">
+      <div class="presets">
+        <button id="open-folder" class="primary">Open folder…</button>
+        <span class="dim">or drop a project folder anywhere · examples:</span>
+        <button data-preset="vulnerable">vulnerable stack</button>
+        <button data-preset="fixed">fixed stack</button>
+        <button data-preset="paste">paste a compose file</button>
+        <input id="folder-input" type="file" webkitdirectory multiple hidden />
+      </div>
+      <div class="privacy">● runs in your browser, nothing is uploaded</div>
+    </div>
+
+    <div id="status" class="status"></div>
+
+    <main>
+      <section class="pane editor-pane">
+        <div class="tabs" id="tabs"></div>
+        <div class="editor">
+          <div class="gutter" id="gutter"></div>
+          <textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+        </div>
+      </section>
+
+      <section class="pane results-pane">
+        <div class="pane-title"><span id="summary">findings</span></div>
+        <div id="results"></div>
+      </section>
+    </main>
+
+    <div id="drop" class="drop" hidden><div>Drop a project folder to scan it</div></div>
+
+    <script type="module" src="./app.ts"></script>
+  </body>
+</html>
