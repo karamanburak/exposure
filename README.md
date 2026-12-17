@@ -168,6 +168,43 @@ Limits, so the report is not read for more than it is:
 - Output is `terminal` or `json`; `--fail-on` works as in `scan`. Accepted risks in `.exposure.yml` apply to
   `scan` only.
 
+## With an AI assistant (MCP)
+
+`exposure mcp` serves the scanner over the [Model Context Protocol](https://modelcontextprotocol.io), so an
+assistant that speaks it can run exposure itself instead of you pasting output into a chat:
+
+| Tool    | Does                                                                                         |
+| ------- | -------------------------------------------------------------------------------------------- |
+| `scan`  | what `exposure scan` does: findings with file, line, reason and fix                          |
+| `audit` | what `exposure audit --from` does: the door map as rows, and the findings                    |
+| `rules` | every rule id with its title                                                                 |
+
+The rules find; the assistant explains, orders and edits. It gets the same findings the CLI prints and adds
+none of its own.
+
+The server is a local process the assistant's client starts and talks to over stdin and stdout. The command to
+register is:
+
+```sh
+bun /absolute/path/to/exposure/src/cli.ts mcp     # or the binary: /absolute/path/to/dist/exposure mcp
+```
+
+In Claude Code, for example: `claude mcp add --transport stdio exposure -- bun /absolute/path/to/exposure/src/cli.ts mcp`. Other
+clients take the same command and arguments in their own configuration.
+
+What to know:
+
+- It only reads files on your machine. It runs no commands, changes nothing and opens no network connection.
+- What a tool returns goes to the assistant, and with a hosted assistant to its provider. Secrets in scan
+  findings are masked as in every other output; the audit tool returns the door rows and findings, not the
+  collected `docker inspect` records.
+- A result that read nothing is not a pass: `scan` returns `filesRead` and a note when it is zero, `audit`
+  returns `unjudged` and the warnings the CLI would print to stderr.
+- It answers both forms of the protocol: the `initialize` handshake of the revisions up to 2025-11-25 and the
+  per-request metadata of revision 2026-07-28. It is written against the specification without an SDK and tested
+  with messages in the specification's format (`test/mcp.test.ts`); Claude Code connects to it and
+  lists the three tools; tool calls made by an assistant have not been tried yet.
+
 ## Overlays
 
 exposure reads compose files the way they are run, because a port added "just for debugging" usually lives in an

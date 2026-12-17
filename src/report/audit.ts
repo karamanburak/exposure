@@ -8,13 +8,13 @@ import { colours, countsLine, findingLines } from "./terminal";
 // it and what the firewall does with it; then the findings. Most doors are fine and have no finding, which is why
 // the map comes first: it is the answer to "what is open on this server".
 
-const owner = (door: Door): string => {
+export const owner = (door: Door): string => {
   if (door.container) return door.container.compose ? `${door.container.name} (${door.container.compose.service})` : `${door.container.name} (docker run)`;
   const names = [...new Set(door.processes.map((p) => p.name))];
   return names.length ? `${names.join(", ")} (host)` : "? (host)";
 };
 
-const source = (door: Door): string => {
+export const source = (door: Door): string => {
   const o = door.origin;
   if (o.kind === "compose") return `${o.file}:${o.line}`;
   if (o.kind === "drift") return `not in ${o.file}`;
@@ -22,7 +22,7 @@ const source = (door: Door): string => {
   return "-";
 };
 
-const ufwCell = ({ verdict }: AuditedDoor, read: boolean): string => {
+export const ufwCell = ({ verdict }: AuditedDoor, read: boolean): string => {
   if (verdict.reach === "local") return "-";
   // "off" is a statement about the server; without its output there is nothing to state
   if (!read) return "not read";
