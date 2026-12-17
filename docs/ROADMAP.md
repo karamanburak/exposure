@@ -42,6 +42,9 @@ An LLM may explain and prioritise, never discover.
 - [ ] Unexpected processes inside containers (anything that is not the image's entrypoint or one of its children)
 
 ## Phase 5 · Report & explanation
+- [x] MCP server (`exposure mcp`, stdio): scan, audit and rules as tools, so an assistant runs the rules and explains
+      their findings; no SDK, both the `initialize` handshake and the 2026-07-28 per-request form
+- [ ] Try the MCP server with a real assistant client
 - [ ] Single-file HTML report: door map, findings, fixes, before/after diff
 - [ ] Optional LLM explanation (local Ollama by default): prioritise, explain combined risk, draft a fix PR description
 - [ ] Every LLM claim cites finding ids; uncited claims are dropped

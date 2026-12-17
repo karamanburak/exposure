@@ -5,5 +5,9 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "debug": "node --inspect=127.0.0.1:9229 dist/server.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.6.0"
   }
 }

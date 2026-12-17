@@ -5,6 +5,7 @@ import { AuditInputError, COMPOSE_DIR, readAuditDir } from "./audit/collect";
 import { auditSources } from "./audit/run";
 import { AuditParseError } from "./audit/ss";
 import { ConfigError } from "./config";
+import { serve } from "./mcp/server";
 import { renderAuditTerminal } from "./report/audit";
 import { renderAnnotations, renderSummary } from "./report/github";
 import { renderSarif } from "./report/sarif";
@@ -23,6 +24,7 @@ Usage
   exposure scan [path]        scan compose files, Dockerfiles, package.json, .env files and Caddyfiles
   exposure audit --from <dir> judge a running server from command output collected on it
   exposure rules              list all rules
+  exposure mcp                serve scan, audit and rules to an AI assistant (Model Context Protocol, over stdio)
 
 Audit: collect on the server as root, into one folder, then run the audit on that folder
   ss -tulnp > ${AUDIT_FILES.ss}
@@ -70,6 +72,11 @@ function main(argv: string[]): number {
   }
   if (command === "rules") {
     for (const r of [...RULES, ...AUDIT_RULES]) process.stdout.write(`${r.id}  ${r.title}\n`);
+    return 0;
+  }
+  if (command === "mcp") {
+    // from here on stdout belongs to the protocol; the process ends when the client closes stdin
+    serve();
     return 0;
   }
   const failOn = values["fail-on"];
