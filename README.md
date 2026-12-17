@@ -55,8 +55,8 @@ Compose on a server, and goes deeper there:
 - It follows the reverse proxy. A service with no published port is still public when the Caddyfile routes a
   subdomain to it, and a default password makes that worse.
 - Every finding points at a line and comes with a change you can paste.
-- Next on the [roadmap](docs/ROADMAP.md): checking the running server, so a compose line can be matched with the
-  socket that is actually listening and the firewall rule that does, or does not, block it.
+- It checks the running server too (`exposure audit`, below): a compose line is matched with the socket that is
+  actually listening and the firewall rule that does, or does not, block it.
 
 ## Install & run
 
@@ -111,6 +111,62 @@ so `upload-sarif: "false"` is the setting for them too.
 
 The same output is available outside the Action: `--format github` prints annotations, `--summary <file>` appends
 the Markdown summary.
+
+## On the server (audit)
+
+`exposure scan` reads what the files ask for. `exposure audit` reads what a server really does, from the output of
+five commands. Collect them on the server as root, into one folder:
+
+```sh
+mkdir audit && cd audit
+ss -tulnp > ss.txt
+docker inspect $(docker ps -q) > docker-inspect.json
+ufw status verbose > ufw.txt
+iptables-save > iptables.txt
+ip6tables-save > ip6tables.txt
+# each compose file under compose/ with its full path, so a port can be matched to its line
+mkdir -p compose/srv/shop && cp /srv/shop/docker-compose*.yml compose/srv/shop/
+```
+
+Treat that folder like a secret. `docker inspect` prints every container's environment variables, passwords
+included, and the compose files and firewall rules describe the server to anyone who reads them. Keep it out of
+git, and delete it when you are done. exposure reads ports, labels and image names from it; environment variables
+are not read and do not appear in its output.
+
+Then, on the server or on your own machine with the folder copied over:
+
+```sh
+exposure audit --from audit
+```
+
+The report starts with the door map: every port the machine answers on, the container or program that holds it,
+the compose line that asked for it, what UFW was told and what the firewall really does with a new connection
+from the internet.
+
+```
+  PORT       ADDRESS     REACH    UFW    OWNER                 SOURCE
+  22/tcp     0.0.0.0     public   allow  sshd (host)           -
+  443/tcp    0.0.0.0     public   allow  shop-caddy-1 (caddy)  /srv/shop/docker-compose.yml:16
+  5432/tcp   0.0.0.0     public   deny   shop-db-1 (db)        /srv/shop/docker-compose.prod.yml:4
+  6379/tcp   127.0.0.1   local    -      shop-cache-1 (cache)  /srv/shop/docker-compose.yml:10
+```
+
+The third row is the one to look for: UFW denies 5432, and it is public anyway, because Docker forwards published
+ports before UFW's rules are asked. Findings follow the map (EXP101–EXP104), each with the rule that let the packet
+through and a fix.
+
+Limits, so the report is not read for more than it is:
+
+- It reads iptables rules. A server whose firewall is written in nftables alone is not judged yet.
+- A door the firewall output cannot settle is listed as `unknown`, never as closed. Without `iptables.txt` every
+  door is unknown and the report says the audit is incomplete.
+- `ufw.txt` is optional (no UFW, no file); `ss.txt` and `docker-inspect.json` are required.
+- It has been run against one real setup so far: an Ubuntu virtual machine with Docker and UFW running
+  `lab/vulnerable`. That output is in `test/fixtures/audit-ubuntu` and part of the tests; the other fixtures
+  (`test/fixtures/audit`) are written by hand in the format of each command's output. Other distributions and
+  firewall setups may print things it does not read yet.
+- Output is `terminal` or `json`; `--fail-on` works as in `scan`. Accepted risks in `.exposure.yml` apply to
+  `scan` only.
 
 ## Overlays
 
@@ -183,6 +239,15 @@ scan with exit code 2 instead of being silently ignored.
 | EXP014 | Images whose final stage runs as root |
 | EXP015 | A sensitive service that a Caddyfile publishes without a login in front; one level worse with a default password or security switched off |
 
+On a running server (`exposure audit`):
+
+| Id | What it finds |
+|---|---|
+| EXP101 | A port UFW denies that is open to the internet anyway, because Docker publishes it past UFW |
+| EXP102 | A sensitive service (database, cache, admin UI, debugger) the firewall lets the internet reach |
+| EXP103 | A running container that differs from its compose files: a port they do not publish, or one they bind to localhost |
+| EXP104 | A public port no file accounts for: a container started by hand, or a socket whose owner is not known |
+
 Every rule is a pure function with unit tests (`test/`). Compose YAML is parsed with source positions, including
 merge keys (`<<: *defaults`), so every finding points at a real line.
 
@@ -195,9 +260,8 @@ suite. Never deploy `lab/vulnerable`.
 
 ## Roadmap
 
-See [docs/ROADMAP.md](docs/ROADMAP.md): a runtime audit on the server
-(listening sockets ↔ containers ↔ firewall), safe service fingerprinting, an HTML report and an optional
-local-LLM explanation.
+See [docs/ROADMAP.md](docs/ROADMAP.md): collecting the audit's input on the server in one step, nftables,
+safe service fingerprinting, an HTML report and an optional local-LLM explanation.
 
 ## Scope
 

@@ -22,10 +22,18 @@ An LLM may explain and prioritise, never discover.
 - [ ] nginx and Traefik labels: the same for the other common proxies
 
 ## Phase 3 · Runtime audit (on the server)
-- [ ] `exposure audit`: listening sockets (`ss -tlnp`) ↔ containers (`docker inspect`) ↔ firewall (UFW, iptables, nftables)
-- [ ] Door map: every reachable port, the container and compose line behind it, and whether a firewall actually blocks it
-- [ ] Detect Docker's UFW bypass (published ports with `ufw` active)
-- [ ] Parsers tested against recorded command output, no real server needed for tests
+- [x] `exposure audit --from <dir>`: listening sockets (`ss -tulnp`) ↔ containers (`docker inspect`) ↔ firewall (UFW, iptables),
+      read from command output collected on the server
+- [x] Door map: every reachable port, the container and compose line behind it, and whether a firewall actually blocks it
+- [x] Detect Docker's UFW bypass per port (EXP101), sensitive public services (EXP102), drift from the compose files (EXP103),
+      public ports no file accounts for (EXP104)
+- [x] Parsers and rules tested against fixtures written in each command's output format, no real server needed for tests
+- [x] Run against a real machine (an Ubuntu VM running the vulnerable lab behind UFW); its output is a fixture, with
+      `docker inspect` cut down to the fields that are read
+- [ ] Run against a server that carries real traffic, and other distributions
+- [ ] `exposure audit` on the server itself: run the commands and read the compose files in place
+- [ ] nftables rulesets
+- [ ] A host-network container's socket is listed as a host program: map the pid back to its container
 
 ## Phase 4 · Safe fingerprinting
 - [ ] Read-only probes on your own host: Node inspector `/json/version`, Redis `PING` without auth, Grafana default login,

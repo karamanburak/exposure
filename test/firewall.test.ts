@@ -219,6 +219,48 @@ describe("firewall verdict", () => {
     expect(judge(at(80), withFix).reach).toBe("blocked");
   });
 
+  // Both found on a real Ubuntu machine with UFW (fixtures/audit-ubuntu): each made the walk stop at "cannot judge" before a rule decided.
+  describe("rules UFW writes on every machine", () => {
+    const pkt = (family: 4 | 6, protocol: string, dport: number): Packet => ({ family, protocol, dport, origDport: dport, dst: null, forwarded: false });
+    const v6 = parseIptables(
+      [
+        "*filter",
+        ":INPUT DROP [0:0]",
+        ":ufw6-before-input - [0:0]",
+        ":ufw6-user-input - [0:0]",
+        "-A INPUT -j ufw6-before-input",
+        "-A ufw6-before-input -i lo -j ACCEPT",
+        "-A ufw6-before-input -m rt --rt-type 0 -j DROP",
+        "-A ufw6-before-input -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT",
+        "-A ufw6-before-input -j ufw6-user-input",
+        "-A ufw6-user-input -p tcp -m tcp --dport 22 -j ACCEPT",
+        "-A ufw6-user-input -p tcp -m tcp --dport 5432 -j DROP",
+        "COMMIT",
+      ].join("\n"),
+    );
+
+    test("the IPv6 routing-header drop does not hide the rules after it", () => {
+      expect(evaluate(v6, "filter", "INPUT", pkt(6, "tcp", 22)).outcome).toMatchObject({ action: "accept", rule: { raw: "-A ufw6-user-input -p tcp -m tcp --dport 22 -j ACCEPT" } });
+      expect(evaluate(v6, "filter", "INPUT", pkt(6, "tcp", 5432)).outcome).toMatchObject({ action: "drop", rule: { raw: "-A ufw6-user-input -p tcp -m tcp --dport 5432 -j DROP" } });
+      expect(evaluate(v6, "filter", "INPUT", pkt(6, "tcp", 6379)).outcome).toMatchObject({ action: "drop", rule: null, chain: "INPUT" });
+    });
+
+    const v4 = (rule: string) => parseIptables(["*filter", ":INPUT DROP [0:0]", ":elsewhere - [0:0]", rule, "COMMIT"].join("\n"));
+
+    test("a source port is the sender's choice: an ACCEPT on it lets anyone in, a DROP on it stops no one", () => {
+      const dhcp = v4("-A INPUT -p udp -m udp --sport 67 --dport 68 -j ACCEPT");
+      expect(evaluate(dhcp, "filter", "INPUT", pkt(4, "udp", 68)).outcome.action).toBe("accept");
+      expect(evaluate(dhcp, "filter", "INPUT", pkt(4, "udp", 69)).outcome).toMatchObject({ action: "drop", rule: null });
+      const low = parseIptables(["*filter", ":INPUT ACCEPT [0:0]", "-A INPUT -p tcp -m tcp --sport 0:1023 --dport 8080 -j DROP", "COMMIT"].join("\n"));
+      expect(evaluate(low, "filter", "INPUT", pkt(4, "tcp", 8080)).outcome).toMatchObject({ action: "accept", rule: null });
+    });
+
+    test("a source port on a jump to another chain stays unjudged", () => {
+      const jump = v4("-A INPUT -p udp -m udp --sport 67 --dport 68 -j elsewhere");
+      expect(evaluate(jump, "filter", "INPUT", pkt(4, "udp", 68)).outcome).toMatchObject({ action: "unknown", reason: "cannot judge --sport from outside the machine" });
+    });
+  });
+
   describe("DOCKER-USER sees the container port, not the host port", () => {
     // `ports: ["15432:5432"]`
     const ruleset = (dockerUser: string) =>
