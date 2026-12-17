@@ -1,0 +1,250 @@
+[
+  {
+    "Id": "01250fedca7a70ae078c5cb3236732c381f4d188b0c40efc93541b5d854b0d16",
+    "Name": "/vulnerable-db-1",
+    "State": {
+      "Running": true
+    },
+    "Config": {
+      "Image": "postgres:16",
+      "Labels": {
+        "com.docker.compose.config-hash": "36ae55be8938a9b8e7c5b63811cc827e6063ea08bac4454e83cc5adad96de1e8",
+        "com.docker.compose.container-number": "1",
+        "com.docker.compose.depends_on": "",
+        "com.docker.compose.image": "sha256:a58e0deb74f7f4e9241cabc21dc18b9ba9d1e6d311fe099edbfd52fc8692c811",
+        "com.docker.compose.oneoff": "False",
+        "com.docker.compose.project": "vulnerable",
+        "com.docker.compose.project.config_files": "/home/ubuntu/exposure/lab/vulnerable/docker-compose.yml",
+        "com.docker.compose.project.working_dir": "/home/ubuntu/exposure/lab/vulnerable",
+        "com.docker.compose.service": "db",
+        "com.docker.compose.version": "2.40.3"
+      }
+    },
+    "HostConfig": {
+      "NetworkMode": "vulnerable_default"
+    },
+    "NetworkSettings": {
+      "Ports": {
+        "5432/tcp": [
+          {
+            "HostIp": "0.0.0.0",
+            "HostPort": "5432"
+          },
+          {
+            "HostIp": "::",
+            "HostPort": "5432"
+          }
+        ]
+      },
+      "Networks": {
+        "vulnerable_default": {
+          "IPAddress": "172.18.0.2"
+        }
+      }
+    }
+  },
+  {
+    "Id": "81ff937e5564575b1eaf52e7ed457cbfd9d9b382ab1f2ee89fd9916778c9c6de",
+    "Name": "/vulnerable-queue-1",
+    "State": {
+      "Running": true
+    },
+    "Config": {
+      "Image": "rabbitmq:3-management",
+      "Labels": {
+        "com.docker.compose.config-hash": "4a085e45ed6bdb43da9a43d18da20f8f5081faf28639c493adeddcad20c63197",
+        "com.docker.compose.container-number": "1",
+        "com.docker.compose.depends_on": "",
+        "com.docker.compose.image": "sha256:e582c0bc7766f3342496d8485efb5a1df782b5ce3886ad017e2eaae442311f69",
+        "com.docker.compose.oneoff": "False",
+        "com.docker.compose.project": "vulnerable",
+        "com.docker.compose.project.config_files": "/home/ubuntu/exposure/lab/vulnerable/docker-compose.yml",
+        "com.docker.compose.project.working_dir": "/home/ubuntu/exposure/lab/vulnerable",
+        "com.docker.compose.service": "queue",
+        "com.docker.compose.version": "2.40.3"
+      }
+    },
+    "HostConfig": {
+      "NetworkMode": "vulnerable_default"
+    },
+    "NetworkSettings": {
+      "Ports": {
+        "15671/tcp": null,
+        "15672/tcp": [
+          {
+            "HostIp": "0.0.0.0",
+            "HostPort": "15672"
+          },
+          {
+            "HostIp": "::",
+            "HostPort": "15672"
+          }
+        ],
+        "15691/tcp": null,
+        "15692/tcp": null,
+        "25672/tcp": null,
+        "4369/tcp": null,
+        "5671/tcp": null,
+        "5672/tcp": [
+          {
+            "HostIp": "0.0.0.0",
+            "HostPort": "5672"
+          },
+          {
+            "HostIp": "::",
+            "HostPort": "5672"
+          }
+        ]
+      },
+      "Networks": {
+        "vulnerable_default": {
+          "IPAddress": "172.18.0.6"
+        }
+      }
+    }
+  },
+  {
+    "Id": "9ee4853186613c0d880c0473ceb0ef13f6fed0dc39983cbfdca5de8429cac384",
+    "Name": "/vulnerable-cache-1",
+    "State": {
+      "Running": true
+    },
+    "Config": {
+      "Image": "redis:7-alpine",
+      "Labels": {
+        "com.docker.compose.config-hash": "583e2899ff1c070e0b7436f11c5cc42d7b3ffe689699c37c62b94983efd4c3e7",
+        "com.docker.compose.container-number": "1",
+        "com.docker.compose.depends_on": "",
+        "com.docker.compose.image": "sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe",
+        "com.docker.compose.oneoff": "False",
+        "com.docker.compose.project": "vulnerable",
+        "com.docker.compose.project.config_files": "/home/ubuntu/exposure/lab/vulnerable/docker-compose.yml",
+        "com.docker.compose.project.working_dir": "/home/ubuntu/exposure/lab/vulnerable",
+        "com.docker.compose.service": "cache",
+        "com.docker.compose.version": "2.40.3"
+      }
+    },
+    "HostConfig": {
+      "NetworkMode": "vulnerable_default"
+    },
+    "NetworkSettings": {
+      "Ports": {
+        "6379/tcp": [
+          {
+            "HostIp": "0.0.0.0",
+            "HostPort": "6379"
+          },
+          {
+            "HostIp": "::",
+            "HostPort": "6379"
+          }
+        ]
+      },
+      "Networks": {
+        "vulnerable_default": {
+          "IPAddress": "172.18.0.7"
+        }
+      }
+    }
+  },
+  {
+    "Id": "788f75d2ad06172241accad291fc4163e129d03782a0906bdbd302c8a0e9d8d0",
+    "Name": "/vulnerable-proxy-1",
+    "State": {
+      "Running": true
+    },
+    "Config": {
+      "Image": "caddy:2",
+      "Labels": {
+        "com.docker.compose.config-hash": "e6afc8fda3aa2cc7ef80daf37ca26933791c50e9a429c5d6783babeb4ac3a9b5",
+        "com.docker.compose.container-number": "1",
+        "com.docker.compose.depends_on": "",
+        "com.docker.compose.image": "sha256:ba5419d52b77fc3e52d78418342ed27f009d9d36dbae790d12a5dfbbde1b4ab7",
+        "com.docker.compose.oneoff": "False",
+        "com.docker.compose.project": "vulnerable",
+        "com.docker.compose.project.config_files": "/home/ubuntu/exposure/lab/vulnerable/docker-compose.yml",
+        "com.docker.compose.project.working_dir": "/home/ubuntu/exposure/lab/vulnerable",
+        "com.docker.compose.service": "proxy",
+        "com.docker.compose.version": "2.40.3"
+      }
+    },
+    "HostConfig": {
+      "NetworkMode": "vulnerable_default"
+    },
+    "NetworkSettings": {
+      "Ports": {
+        "2019/tcp": null,
+        "443/tcp": [
+          {
+            "HostIp": "0.0.0.0",
+            "HostPort": "443"
+          },
+          {
+            "HostIp": "::",
+            "HostPort": "443"
+          }
+        ],
+        "443/udp": null,
+        "80/tcp": [
+          {
+            "HostIp": "0.0.0.0",
+            "HostPort": "80"
+          },
+          {
+            "HostIp": "::",
+            "HostPort": "80"
+          }
+        ]
+      },
+      "Networks": {
+        "vulnerable_default": {
+          "IPAddress": "172.18.0.4"
+        }
+      }
+    }
+  },
+  {
+    "Id": "e373798feb3e4df1a11cc8181a80d318b082a77a1edbc90d5e88b48c252a879c",
+    "Name": "/vulnerable-grafana-1",
+    "State": {
+      "Running": true
+    },
+    "Config": {
+      "Image": "grafana/grafana:11.2.0",
+      "Labels": {
+        "com.docker.compose.config-hash": "55b78eb0b41bce639dc2d67e4404c992f9fd357d54715892b0fd3d3e955de472",
+        "com.docker.compose.container-number": "1",
+        "com.docker.compose.depends_on": "",
+        "com.docker.compose.image": "sha256:408afb9726de5122b00a2576763a8a57a3c86d5b0eff5305bc994ceb3eb96c3f",
+        "com.docker.compose.oneoff": "False",
+        "com.docker.compose.project": "vulnerable",
+        "com.docker.compose.project.config_files": "/home/ubuntu/exposure/lab/vulnerable/docker-compose.yml",
+        "com.docker.compose.project.working_dir": "/home/ubuntu/exposure/lab/vulnerable",
+        "com.docker.compose.service": "grafana",
+        "com.docker.compose.version": "2.40.3"
+      }
+    },
+    "HostConfig": {
+      "NetworkMode": "vulnerable_default"
+    },
+    "NetworkSettings": {
+      "Ports": {
+        "3000/tcp": [
+          {
+            "HostIp": "0.0.0.0",
+            "HostPort": "3001"
+          },
+          {
+            "HostIp": "::",
+            "HostPort": "3001"
+          }
+        ]
+      },
+      "Networks": {
+        "vulnerable_default": {
+          "IPAddress": "172.18.0.3"
+        }
+      }
+    }
+  }
+]

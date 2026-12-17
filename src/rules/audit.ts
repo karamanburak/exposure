@@ -202,7 +202,7 @@ export const unknownPublicPort: Rule<AuditContext> = {
           ...location(door),
           fix: manual
             ? `Move it into a compose file, bound to localhost if it does not need to be public, or stop it:\n  docker rm -f ${door.container!.name}`
-            : `Collect again as root (sudo exposure audit) to see the owner, then close the port if nothing should be there:\n  ufw deny ${portLabel(door)}`,
+            : `Collect again as root (sudo ss -tulnp) to see the owner, then close the port if nothing should be there:\n  ufw deny ${portLabel(door)}`,
         },
       ];
     }),

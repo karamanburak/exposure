@@ -38,6 +38,8 @@ describe("ss local address", () => {
     ["127.0.0.53%lo:53", "127.0.0.53", "lo", 53],
     ["[::1]:631", "::1", null, 631],
     ["[fe80::1%eth0]:546", "fe80::1", "eth0", 546],
+    // what ss on Ubuntu prints for a link-local socket (fixtures/audit-ubuntu): the interface comes after the bracket
+    ["[fe80::5054:ff:fe9d:61ae]%ens3:546", "fe80::5054:ff:fe9d:61ae", "ens3", 546],
     ["[::ffff:127.0.0.1]:9000", "::ffff:127.0.0.1", null, 9000],
   ])("%s", (raw, address, iface, port) => {
     expect(parseLocal(raw)).toEqual({ address, iface, port });

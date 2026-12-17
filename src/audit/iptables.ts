@@ -229,6 +229,11 @@ function matchOne(o: IptOption, pkt: Packet): Match {
       if (types.includes("UNICAST")) return flip("yes");
       return flip(types.every((t) => ["LOCAL", "MULTICAST", "BROADCAST", "ANYCAST"].includes(t)) ? "no" : "yes");
     }
+    // IPv6 routing header (UFW drops type 0 before anything else): an ordinary new connection carries none
+    case "--rt-type":
+    case "--rt-segsleft":
+    case "--rt-len":
+      return flip("no");
     // a first connection is never over a rate limit
     case "--update":
     case "--rcheck":
@@ -259,12 +264,25 @@ function matchOne(o: IptOption, pkt: Packet): Match {
   }
 }
 
+const SOURCE_PORT = new Set(["--sport", "--source-port", "--sports", "--source-ports"]);
+
+/**
+ * The sender picks the source port, so a condition on it protects nothing: whoever wants in sends from the port
+ * an ACCEPT asks for (UFW's own "--sport 67 --dport 68" for DHCP answers) and from any other port than a DROP's.
+ * On a jump to another chain the best choice depends on what that chain does, which is not followed here.
+ */
+function sourcePort(rule: IptRule): Match {
+  if (rule.target === "ACCEPT") return "yes";
+  if (rule.target === "DROP" || rule.target === "REJECT") return "no";
+  return "unknown";
+}
+
 /** Whether a rule matches the packet; `sourceOnly` is the source of a rule that matches for that source alone. */
 function matchRule(rule: IptRule, pkt: Packet): { match: Match; unknownFlag: string | null; sourceOnly: string | null } {
   let unknownFlag: string | null = null;
   const failed: IptOption[] = [];
   for (const o of rule.matches) {
-    const m = matchOne(o, pkt);
+    const m = SOURCE_PORT.has(o.flag) ? sourcePort(rule) : matchOne(o, pkt);
     if (m === "no") failed.push(o);
     else if (m === "unknown") unknownFlag ??= o.flag;
   }

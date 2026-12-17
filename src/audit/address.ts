@@ -6,12 +6,14 @@ export type Scope = "all" | "loopback" | "address";
 /** IPv4, IPv6 or both; "any" for a socket on `*`, which takes both families. */
 export type Family = 4 | 6 | "any";
 
-/** Strips brackets and an interface suffix: "[::1]" → "::1", "127.0.0.53%lo" → "127.0.0.53". */
+/**
+ * Strips brackets and an interface suffix: "[::1]" → "::1", "127.0.0.53%lo" → "127.0.0.53".
+ * ss puts the interface of a link-local socket after the bracket: "[fe80::1]%eth0" → "fe80::1" on eth0.
+ */
 export function bareAddress(address: string): { address: string; iface: string | null } {
-  const unbracketed = address.replace(/^\[|\]$/g, "");
-  const at = unbracketed.indexOf("%");
-  if (at < 0) return { address: unbracketed, iface: null };
-  return { address: unbracketed.slice(0, at), iface: unbracketed.slice(at + 1) };
+  const at = address.indexOf("%");
+  const host = (at < 0 ? address : address.slice(0, at)).replace(/^\[|\]$/g, "");
+  return { address: host, iface: at < 0 ? null : address.slice(at + 1).replace(/\]$/, "") };
 }
 
 export function familyOf(address: string): Family {
