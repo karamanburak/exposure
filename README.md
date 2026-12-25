@@ -1,10 +1,13 @@
 # exposure
 
+[![ci](https://github.com/karamanburak/exposure/actions/workflows/ci.yml/badge.svg)](https://github.com/karamanburak/exposure/actions/workflows/ci.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 **Find the doors you left open, before they reach a server.**
 
 A security scanner for Docker Compose setups. It reads your compose files, Dockerfiles, `package.json` scripts,
 `.env` files and Caddyfiles and tells you what would be reachable from the internet, what sits behind it, and exactly which line
-to change.
+to change. On a running server it goes one step further and checks what the firewall really does with each port.
 
 ```
 $ exposure scan ./lab/vulnerable
@@ -21,42 +24,26 @@ docker-compose.yml
 23 findings: 4 critical, 10 high, 6 medium, 3 low
 ```
 
+## Contents
+
+- [Why](#why)
+- [Install & run](#install--run)
+- Three ways to use it: [in pull requests](#in-pull-requests-github-action), [on the server](#on-the-server-audit),
+  [with an AI assistant](#with-an-ai-assistant-mcp)
+- [Rules](#rules)
+- How it reads your setup: [overlays](#overlays), [reverse proxies](#reverse-proxies),
+  [accepting a risk](#accepting-a-risk)
+- [How it compares](#how-it-compares) to Shodan and to general IaC scanners
+- [The lab](#the-lab), [as a game](#as-a-game), [roadmap](#roadmap), [scope](#scope)
+
 ## Why
 
 Small teams run their dev and staging stacks on a single server with Docker Compose. The mistakes are always the
-same: a debug port published "just for a day", a database or Redis on `0.0.0.0`, Grafana with `admin/admin`, a
-RabbitMQ UI with `guest/guest`. Docker's published ports bypass UFW, so "but we have a firewall" often isn't true.
+same: a debug port published "just for a day", a database or Redis on `0.0.0.0`, Grafana with `admin/admin`, an
+admin UI still on its default login. Docker's published ports bypass UFW, so "but we have a firewall" often isn't true.
 
 Any one of these is enough to lose the server: the Node.js inspector, for example, runs code for anyone who reaches
 it, no password asked. Every one of those doors is visible in the compose file. This tool reads it for you.
-
-## Why not just use Shodan?
-
-Shodan is great, and attackers use it too. It tells you a port is open **after** it is open, at the same moment it
-tells everyone else. exposure works earlier and goes deeper:
-
-| | Shodan | exposure |
-|---|---|---|
-| When | after the port is live, at the next crawl | before deploy, in the pull request |
-| What | open ports and banners, from outside | the config: which service, which line, why |
-| Fix | — | the exact change to make |
-| Latent risks | can't see a service on `0.0.0.0` that a cloud firewall happens to block today | flags it |
-| Beyond ports | — | privileged containers, Docker socket, capabilities, default passwords, debug flags |
-
-## Why not a general IaC scanner?
-
-Tools like [KICS](https://docs.kics.io/) and [Trivy](https://trivy.dev/) cover many formats (Terraform, Kubernetes,
-Dockerfiles) and are a good choice if you need all of them. exposure does one setup, a small team running Docker
-Compose on a server, and goes deeper there:
-
-- It knows the services. Port 9229 is a Node.js inspector that runs code without authentication, 15672 is a RabbitMQ
-  UI whose default login is `guest/guest`. The finding says that, not just "port open".
-- It reads the files around the compose file: a debugger flag hidden in an npm script, a default password in `.env`.
-- It follows the reverse proxy. A service with no published port is still public when the Caddyfile routes a
-  subdomain to it, and a default password makes that worse.
-- Every finding points at a line and comes with a change you can paste.
-- It checks the running server too (`exposure audit`, below): a compose line is matched with the socket that is
-  actually listening and the firewall rule that does, or does not, block it.
 
 ## Install & run
 
@@ -71,8 +58,22 @@ bun run build                             # standalone binary at dist/exposure
 bun run playground                        # browser UI at http://localhost:4173
 ```
 
+To see it work before pointing it at your own project, scan the two stacks that ship with the repository:
+
+```sh
+bun src/cli.ts scan lab/vulnerable        # 23 findings
+bun src/cli.ts scan lab/fixed             # none
+```
+
 The playground runs the same scanner in the browser: open or drop a project folder, or paste a compose file. Files
 are read locally and never uploaded.
+
+| Command | Does |
+|---|---|
+| `exposure scan [path]` | scans compose files, Dockerfiles, `package.json`, `.env` files and Caddyfiles |
+| `exposure audit --from <dir>` | judges a running server from command output collected on it |
+| `exposure rules` | lists all rules |
+| `exposure mcp` | serves scan, audit and rules to an AI assistant |
 
 Options: `--format terminal|json|sarif|github` (SARIF 2.1.0 for GitHub code scanning, `github` for annotations in
 a GitHub Actions log; paths are relative to the current directory, so run it from the repository root),
@@ -205,6 +206,40 @@ What to know:
   with messages in the specification's format (`test/mcp.test.ts`); Claude Code connects to it and
   lists the three tools; tool calls made by an assistant have not been tried yet.
 
+## Rules
+
+In the files (`exposure scan`):
+
+| Id | What it finds |
+|---|---|
+| EXP001 | A sensitive service (database, cache, broker, admin UI, debugger, Docker API) published on all interfaces |
+| EXP002 | Any other port published on all interfaces (reverse proxies on 80/443 are the intended door and pass) |
+| EXP003 | Debugger flags on 0.0.0.0 in `command`, `entrypoint`, `NODE_OPTIONS`, `JAVA_TOOL_OPTIONS` |
+| EXP004 | Well-known default passwords, including `${VAR:-admin}` defaults and `.env` files |
+| EXP005 | The Docker socket mounted into a container |
+| EXP006 | `privileged: true` |
+| EXP007 | `network_mode: host`, `pid: host` |
+| EXP008 | Dangerous capabilities (`ALL`, `SYS_ADMIN`, `SYS_MODULE`, …) |
+| EXP009 | Containers that keep `NET_RAW` (used for scanning and spoofing from a compromised container) |
+| EXP010 | Security switched off: TLS checks disabled, database dev modes, anonymous Grafana, Elasticsearch without auth |
+| EXP011 | Secrets and passwords in connection strings written into compose files (values are masked in the report) |
+| EXP012 | A debugger baked into a Dockerfile `CMD` / `ENTRYPOINT` / `ENV` |
+| EXP013 | npm scripts that open a debugger on all interfaces |
+| EXP014 | Images whose final stage runs as root |
+| EXP015 | A sensitive service that a Caddyfile publishes without a login in front; one level worse with a default password or security switched off |
+
+On a running server (`exposure audit`):
+
+| Id | What it finds |
+|---|---|
+| EXP101 | A port UFW denies that is open to the internet anyway, because Docker publishes it past UFW |
+| EXP102 | A sensitive service (database, cache, admin UI, debugger) the firewall lets the internet reach |
+| EXP103 | A running container that differs from its compose files: a port they do not publish, or one they bind to localhost |
+| EXP104 | A public port no file accounts for: a container started by hand, or a socket whose owner is not known |
+
+Every rule is a pure function with unit tests (`test/`). Compose YAML is parsed with source positions, including
+merge keys (`<<: *defaults`), so every finding points at a real line.
+
 ## Overlays
 
 exposure reads compose files the way they are run, because a port added "just for debugging" usually lives in an
@@ -256,37 +291,35 @@ fail a build, but they stay visible: the terminal report counts them and SARIF m
 reason. An ignore that has expired, or no longer matches anything, prints a warning. Typos and unknown rules stop the
 scan with exit code 2 instead of being silently ignored.
 
-## Rules
+## How it compares
 
-| Id | What it finds |
-|---|---|
-| EXP001 | A sensitive service (database, cache, broker, admin UI, debugger, Docker API) published on all interfaces |
-| EXP002 | Any other port published on all interfaces (reverse proxies on 80/443 are the intended door and pass) |
-| EXP003 | Debugger flags on 0.0.0.0 in `command`, `entrypoint`, `NODE_OPTIONS`, `JAVA_TOOL_OPTIONS` |
-| EXP004 | Well-known default passwords, including `${VAR:-admin}` defaults and `.env` files |
-| EXP005 | The Docker socket mounted into a container |
-| EXP006 | `privileged: true` |
-| EXP007 | `network_mode: host`, `pid: host` |
-| EXP008 | Dangerous capabilities (`ALL`, `SYS_ADMIN`, `SYS_MODULE`, …) |
-| EXP009 | Containers that keep `NET_RAW` (used for scanning and spoofing from a compromised container) |
-| EXP010 | Security switched off: TLS checks disabled, database dev modes, anonymous Grafana, Elasticsearch without auth |
-| EXP011 | Secrets and passwords in connection strings written into compose files (values are masked in the report) |
-| EXP012 | A debugger baked into a Dockerfile `CMD` / `ENTRYPOINT` / `ENV` |
-| EXP013 | npm scripts that open a debugger on all interfaces |
-| EXP014 | Images whose final stage runs as root |
-| EXP015 | A sensitive service that a Caddyfile publishes without a login in front; one level worse with a default password or security switched off |
+### Shodan
 
-On a running server (`exposure audit`):
+Shodan is great, and attackers use it too. It tells you a port is open **after** it is open, at the same moment it
+tells everyone else. exposure works earlier and goes deeper:
 
-| Id | What it finds |
-|---|---|
-| EXP101 | A port UFW denies that is open to the internet anyway, because Docker publishes it past UFW |
-| EXP102 | A sensitive service (database, cache, admin UI, debugger) the firewall lets the internet reach |
-| EXP103 | A running container that differs from its compose files: a port they do not publish, or one they bind to localhost |
-| EXP104 | A public port no file accounts for: a container started by hand, or a socket whose owner is not known |
+| | Shodan | exposure |
+|---|---|---|
+| When | after the port is live, at the next crawl | before deploy, in the pull request |
+| What | open ports and banners, from outside | the config: which service, which line, why |
+| Fix | — | the exact change to make |
+| Latent risks | can't see a service on `0.0.0.0` that a cloud firewall happens to block today | flags it |
+| Beyond ports | — | privileged containers, Docker socket, capabilities, default passwords, debug flags |
 
-Every rule is a pure function with unit tests (`test/`). Compose YAML is parsed with source positions, including
-merge keys (`<<: *defaults`), so every finding points at a real line.
+### General IaC scanners
+
+Tools like [KICS](https://docs.kics.io/) and [Trivy](https://trivy.dev/) cover many formats (Terraform, Kubernetes,
+Dockerfiles) and are a good choice if you need all of them. exposure does one setup, a small team running Docker
+Compose on a server, and goes deeper there:
+
+- It knows the services. Port 9229 is a Node.js inspector that runs code without authentication, 15672 is a RabbitMQ
+  UI whose default login is `guest/guest`. The finding says that, not just "port open".
+- It reads the files around the compose file: a debugger flag hidden in an npm script, a default password in `.env`.
+- It follows the reverse proxy. A service with no published port is still public when the Caddyfile routes a
+  subdomain to it, and a default password makes that worse.
+- Every finding points at a line and comes with a change you can paste.
+- It checks the running server too (`exposure audit`, above): a compose line is matched with the socket that is
+  actually listening and the firewall rule that does, or does not, block it.
 
 ## The lab
 
@@ -294,6 +327,12 @@ merge keys (`<<: *defaults`), so every finding points at a real line.
 `lab/fixed` is the same stack with one public door, Caddy on 80/443 routing only the API (and Grafana behind a
 login), and no findings. Both are part of the test
 suite. Never deploy `lab/vulnerable`.
+
+## As a game
+
+[Backlot](https://karamanburak.github.io/backlot/) is a browser puzzle built on this scanner: eight scenes on a
+film studio lot, each one a compose file, and the verdict comes from `scanSources` and `auditSources` running in
+the page. Source: [karamanburak/backlot](https://github.com/karamanburak/backlot).
 
 ## Roadmap
 
@@ -303,3 +342,7 @@ safe service fingerprinting, an HTML report and an optional local-LLM explanatio
 ## Scope
 
 exposure is for systems you own. It reads files; it does not scan other people's servers.
+
+## License
+
+[MIT](LICENSE)

@@ -50,6 +50,5 @@ An LLM may explain and prioritise, never discover.
 - [ ] Every LLM claim cites finding ids; uncited claims are dropped
 
 ## Phase 6 · Release
-- [ ] Demo video: vulnerable lab → scan → fixes → clean scan
-- [ ] Blog post: "One public door: a tool that finds the others"
+- [ ] Blog post: "I told UFW to deny port 5432. The port stayed open."
 - [ ] npm package and GitHub release with binaries
