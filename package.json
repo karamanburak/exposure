@@ -1,18 +1,43 @@
 {
   "name": "exposure-cli",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Find the doors you left open: a security scanner for Docker Compose setups, before they reach a server.",
-  "type": "module",
+  "keywords": [
+    "docker",
+    "docker-compose",
+    "security",
+    "scanner",
+    "ufw",
+    "firewall",
+    "devsecops"
+  ],
+  "homepage": "https://github.com/karamanburak/exposure#readme",
+  "bugs": "https://github.com/karamanburak/exposure/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/karamanburak/exposure.git"
+  },
   "license": "MIT",
+  "author": "Burak Karaman",
+  "type": "module",
   "bin": {
-    "exposure": "./src/cli.ts"
+    "exposure": "dist/cli.js"
+  },
+  "files": [
+    "dist/cli.js",
+    "src"
+  ],
+  "engines": {
+    "node": ">=20"
   },
   "scripts": {
     "scan": "bun src/cli.ts scan",
     "test": "bun test",
     "typecheck": "tsc --noEmit",
     "build": "bun build src/cli.ts --compile --outfile dist/exposure",
-    "playground": "bun --port=4173 playground/index.html"
+    "playground": "bun --port=4173 playground/index.html",
+    "build:node": "bun scripts/build-node.ts",
+    "prepublishOnly": "bun run typecheck && bun test && bun run build:node"
   },
   "dependencies": {
     "yaml": "^2.9.1"

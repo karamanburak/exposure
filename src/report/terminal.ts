@@ -42,6 +42,17 @@ export function countsLine(findings: Finding[]): string {
   return `${findings.length} finding${findings.length === 1 ? "" : "s"}: ` + counts.map(([s, n]) => `${n} ${s}`).join(", ");
 }
 
+/**
+ * What a scan without findings may claim. A scan that read no compose file has not looked at any published port,
+ * so it must not print the same green line as a stack that was read and found clean.
+ */
+export function cleanVerdict(files: ScanResult["files"]): { clean: boolean; text: string } {
+  const read = Object.values(files).reduce((a, b) => a + b, 0);
+  if (!read) return { clean: false, text: "Nothing to check: no compose file, Dockerfile, package.json, .env file or Caddyfile under this path." };
+  if (!files.compose) return { clean: false, text: "No findings, but no compose file was found here, so no published port was checked." };
+  return { clean: true, text: "No open doors found." };
+}
+
 export function renderTerminal(result: ScanResult, opts: { color: boolean }): string {
   const k = colours(opts.color);
   const out: string[] = [];
@@ -60,7 +71,8 @@ export function renderTerminal(result: ScanResult, opts: { color: boolean }): st
     : "";
 
   if (!findings.length) {
-    out.push(k.green("✓ No open doors found.") + accepted, "");
+    const verdict = cleanVerdict(files);
+    out.push((verdict.clean ? k.green(`✓ ${verdict.text}`) : k.yellow(`? ${verdict.text}`)) + accepted, "");
     return out.join("\n");
   }
 

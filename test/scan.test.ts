@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { identify } from "../src/knowledge";
@@ -10,6 +10,7 @@ import { applyIgnores, ConfigError, parseConfig } from "../src/config";
 import { mergeCompose } from "../src/parse/merge";
 import { renderAnnotations, renderSummary } from "../src/report/github";
 import { renderSarif } from "../src/report/sarif";
+import { renderTerminal } from "../src/report/terminal";
 import { mask } from "../src/rules/compose";
 import { stacksOf } from "../src/rules/proxy";
 import { RULES, runRules, scan } from "../src/scan";
@@ -510,5 +511,34 @@ describe("GitHub Actions output", () => {
     expect(res.exitCode).toBe(1);
     expect(res.stdout.toString()).toContain("::error file=lab/vulnerable/docker-compose.yml,line=9,");
     expect(readFileSync(summary, "utf8")).toContain("| critical | EXP001 |");
+  });
+});
+
+describe("a scan without findings says what it looked at", () => {
+  const root = mkdtempSync(path.join(os.tmpdir(), "exposure-clean-"));
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+  const folder = (name: string, files: Record<string, string>) => {
+    const dir = path.join(root, name);
+    mkdirSync(dir);
+    for (const [file, content] of Object.entries(files)) writeFileSync(path.join(dir, file), content);
+    return dir;
+  };
+
+  test("an empty folder is not a clean result", () => {
+    const result = scan(folder("empty", {}));
+    expect(renderTerminal(result, { color: false })).toContain("? Nothing to check");
+    expect(renderTerminal(result, { color: false })).not.toContain("No open doors found");
+    expect(renderSummary(result, { base: root, failOn: "high" })).toContain("⚠️ Nothing to check");
+  });
+
+  test("a project without a compose file is told that no published port was checked", () => {
+    const result = scan(folder("node-only", { "package.json": JSON.stringify({ scripts: { start: "node server.js" } }) }));
+    expect(result.findings).toEqual([]);
+    expect(renderTerminal(result, { color: false })).toContain("? No findings, but no compose file was found here");
+    expect(renderTerminal(result, { color: false })).not.toContain("✓");
+  });
+
+  test("a stack that was read and is clean keeps the green line", () => {
+    expect(renderTerminal(scan(path.join(LAB, "fixed")), { color: false })).toContain("✓ No open doors found.");
   });
 });

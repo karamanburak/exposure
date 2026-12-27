@@ -47,7 +47,16 @@ it, no password asked. Every one of those doors is visible in the compose file. 
 
 ## Install & run
 
-Requires [Bun](https://bun.sh).
+With Node.js 20 or newer, nothing to install:
+
+```sh
+npx exposure-cli scan path/to/project
+```
+
+Every command below works the same way (`npx exposure-cli audit --from audit`, `npx exposure-cli rules`,
+`npx exposure-cli mcp`); the examples in this README write `exposure` for short.
+
+To work on the code, or to build the standalone binary, clone it. This needs [Bun](https://bun.sh):
 
 ```sh
 git clone https://github.com/karamanburak/exposure.git
@@ -187,10 +196,10 @@ The server is a local process the assistant's client starts and talks to over st
 register is:
 
 ```sh
-bun /absolute/path/to/exposure/src/cli.ts mcp     # or the binary: /absolute/path/to/dist/exposure mcp
+npx -y exposure-cli mcp                           # or from a clone: bun /absolute/path/to/exposure/src/cli.ts mcp
 ```
 
-In Claude Code, for example: `claude mcp add --transport stdio exposure -- bun /absolute/path/to/exposure/src/cli.ts mcp`. Other
+In Claude Code, for example: `claude mcp add --transport stdio exposure -- npx -y exposure-cli mcp`. Other
 clients take the same command and arguments in their own configuration.
 
 What to know:

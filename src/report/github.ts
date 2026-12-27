@@ -1,6 +1,7 @@
 import path from "node:path";
 import type { ScanResult } from "../scan";
 import { atLeast, type Finding, type Severity } from "../types";
+import { cleanVerdict } from "./terminal";
 
 // GitHub Actions output without code scanning: workflow commands that put findings on the line in a pull request
 // (works in private repositories without GitHub Advanced Security), and a Markdown table for the job summary.
@@ -34,7 +35,10 @@ export function renderSummary(result: ScanResult, opts: { base: string; failOn: 
   const { findings, accepted } = result;
   const failing = opts.failOn === "none" ? [] : findings.filter((f) => atLeast(f.severity, opts.failOn as Severity));
   const out = ["## exposure", ""];
-  if (!findings.length) out.push("✅ No open doors found.");
+  if (!findings.length) {
+    const verdict = cleanVerdict(result.files);
+    out.push(`${verdict.clean ? "✅" : "⚠️"} ${verdict.text}`);
+  }
   else {
     const counts = (["critical", "high", "medium", "low"] as const)
       .map((s) => [s, findings.filter((f) => f.severity === s).length] as const)
