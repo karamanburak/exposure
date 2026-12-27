@@ -50,5 +50,6 @@ An LLM may explain and prioritise, never discover.
 - [ ] Every LLM claim cites finding ids; uncited claims are dropped
 
 ## Phase 6 · Release
-- [ ] Blog post: "I told UFW to deny port 5432. The port stayed open."
-- [ ] npm package and GitHub release with binaries
+- [x] Blog post: "I told UFW to deny port 5432. The port stayed open."
+- [x] npm package: `npx exposure-cli`
+- [ ] GitHub release with standalone binaries
